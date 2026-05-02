@@ -1,0 +1,377 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ICU Simulation with Door</title>
+  <style>
+    body {
+      margin: 0;
+      background-color: #e0f7fa;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .hallway {
+      position: fixed;
+      width: 100vw;
+      height: 100vh;
+      background-color: #ddd;
+      z-index: 10;
+      transition: opacity 1s ease-out;
+    }
+
+    .door-half {
+      position: absolute;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background-image: url('{{ url_for("static", filename="door.jpg") }}');
+      background-size: 200% 100%;
+      background-repeat: no-repeat;
+      z-index: 2;
+      transition: transform 1s ease-in-out;
+    }
+
+    .door-left {
+      left: 0;
+      background-position: left center;
+    }
+
+    .door-right {
+      right: 0;
+      background-position: right center;
+    }
+
+    .open .door-left {
+      transform: translateX(-100%);
+    }
+
+    .open .door-right {
+      transform: translateX(100%);
+    }
+
+    .icu-label-container {
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      z-index: 3;
+    }
+
+    .icu-text {
+      font-size: 36px;
+      font-weight: bold;
+      color: red;
+    }
+
+    .red-light {
+      width: 20px;
+      height: 20px;
+      background-color: red;
+      border-radius: 50%;
+      animation: blink 1s infinite;
+    }
+
+    .enter-btn {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 30px;
+      font-size: 20px;
+      background-color: red;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 3;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.1; }
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255,0,0,0.7); }
+      70% { box-shadow: 0 0 0 20px rgba(255,0,0,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,0,0,0); }
+    }
+
+    .open .red-light,
+    .open .icu-text,
+    .open .enter-btn {
+      display: none;
+    }
+
+    .open {
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .icu-container {
+      display: none;
+      gap: 15px;
+      padding: 20px;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background-color: lightblue;
+      position: relative;
+    }
+
+    .icu-bed {
+      position: relative;
+      width: 420px;
+      height: 340px;
+      border: 2px solid #333;
+      background-color:white;
+      border-radius: 8px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .patient-container {
+      position: absolute;
+      bottom: 10px;
+      left: 15px;
+      width: 160px;
+      height: 220px;
+      overflow: hidden;
+    }
+
+    .patient-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hover-info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background:red;
+      color: white;
+      font-size: 14px;
+      padding: 5px;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .patient-container:hover .hover-info {
+      opacity: 1;
+    }
+
+    .bed-title {
+      background-color:pink;
+      color: green;
+      text-align: center;
+      padding: 5px 0;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .mask-img {
+      position: absolute;
+      width: 25px;
+      transition: all 0.5s ease;
+    }
+
+    .mask-on {
+      left: 105px;
+      top: 135px;
+    }
+
+    .mask-off {
+      left: 135px;
+      top: 125px;
+    }
+
+    .devices {
+      position: absolute;
+      top: 80px;
+      right: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .device {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .device img {
+      width: 30px;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .device label {
+      font-size: 12px;
+      width: 55px;
+    }
+
+    .device button {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+    }
+
+    .on {
+      background-color: green;
+    }
+
+    .off {
+      background-color: red;
+    }
+
+    /* Start Monitoring Button */
+    .monitor-btn {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: green;
+      color: white;
+      font-size: 28px;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 40px;
+      cursor: pointer;
+      z-index: 5;
+      font-weight: bold;
+      transition: background 0.3s ease;
+    }
+
+    .monitor-btn:hover {
+      background-color: darkgreen;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Door Section -->
+  <div class="hallway" id="hallway">
+    <div class="door-half door-left"></div>
+    <div class="door-half door-right"></div>
+
+    <div class="icu-label-container">
+      <div class="red-light"></div>
+      <div class="icu-text">ICU</div>
+      <div class="red-light"></div>
+    </div>
+
+    <button class="enter-btn" onclick="openDoor()">Enter</button>
+  </div>
+
+  <!-- ICU Section -->
+  
+	<div class="icu-container">
+   {% for patient in patients %}
+<div class="icu-bed">
+  <div class="bed-title">ICU Bed {{ patient['bednumber'] }}</div>
+
+  <div class="patient-container">
+    <img src="{{ url_for('static', filename='p1.jpg') }}" 
+         alt="{{ patient['name'] }}" 
+         class="patient-img" />
+    <div class="hover-info">
+      {{ patient['name'] }}<br>
+      Bed {{ patient['bednumber'] }}
+    </div>
+  </div>
+
+  <!-- Mask with unique ID -->
+  <img src="{{ url_for('static', filename='mask.jpg') }}" 
+       alt="Mask {{ patient['bednumber'] }}" 
+       id="mask{{ patient['bednumber'] }}" 
+       class="mask-img mask-off" />
+
+  <!-- Devices -->
+  <div class="devices">
+    <div class="device">
+      <label>ECG</label>
+      <img src="{{ url_for('static', filename='ecg.jpg') }}" alt="ECG" />
+      <button id="ecgBtn{{ patient['bednumber'] }}" 
+              class="off" 
+              onclick="toggleDevice('ecgBtn{{ patient['bednumber'] }}')"></button>
+    </div>
+    <div class="device">
+      <label>Temp</label>
+      <img src="{{ url_for('static', filename='temp.jpg') }}" alt="Temp" />
+      <button id="tempBtn{{ patient['bednumber'] }}" 
+              class="off" 
+              onclick="toggleDevice('tempBtn{{ patient['bednumber'] }}')"></button>
+    </div>
+    <div class="device">
+      <label>Ventilator</label>
+      <img src="{{ url_for('static', filename='ventilator.jpg') }}" alt="Ventilator" />
+      <button id="ventBtn{{ patient['bednumber'] }}" 
+              class="off" 
+              onclick="toggleVentilator('ventBtn{{ patient['bednumber'] }}', 'mask{{ patient['bednumber'] }}')"></button>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+    <!-- Start Monitoring Button -->
+    <button class="monitor-btn" onclick="startMonitoring()">Start Monitoring</button>
+  </div>
+
+  <!-- Script -->
+  <script>
+    function openDoor() {
+      const hallway = document.getElementById("hallway");
+      const icu = document.querySelector(".icu-container");
+      hallway.classList.add("open");
+      setTimeout(() => {
+        icu.style.display = "flex";
+      }, 2000);
+    }
+
+    function toggleDevice(id) {
+      const btn = document.getElementById(id);
+      if (btn.classList.contains('off')) {
+        btn.classList.remove('off');
+        btn.classList.add('on');
+      } else {
+        btn.classList.remove('on');
+        btn.classList.add('off');
+      }
+    }
+
+    function toggleVentilator(btnId, maskId) {
+      const btn = document.getElementById(btnId);
+      const mask = document.getElementById(maskId);
+
+      if (btn.classList.contains('off')) {
+        btn.classList.remove('off');
+        btn.classList.add('on');
+        mask.classList.remove('mask-off');
+        mask.classList.add('mask-on');
+      } else {
+        btn.classList.remove('on');
+        btn.classList.add('off');
+        mask.classList.remove('mask-on');
+        mask.classList.add('mask-off');
+      }
+    }
+
+    function startMonitoring() {
+      window.location.href = "/register/1";
+    }
+  </script>
+</body>
+</html>
